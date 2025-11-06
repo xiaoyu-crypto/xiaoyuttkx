@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>瑜</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            overflow: hidden;
+            background-color: #000;
+            height: 100vh;
+            position: relative;
+            cursor: pointer; /* 提示用户可点击（兼容自动播放限制） */
+        }
+        .float-text {
+            position: absolute;
+            color: #fff;
+            font-size: 20px;
+            pointer-events: none;
+            opacity: 0.8;
+            text-shadow: 0 0 10px rgba(255,255,255,0.8);
+            transition: 
+                all 0.1s linear,
+                opacity 0.5s ease-out;
+        }
+        .center-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #fff;
+            font-size: 25px;
+            font-weight: bold;
+            pointer-events: none;
+            z-index: 10;
+            text-shadow: 0 0 15px rgba(255,255,255,0.9);
+            opacity: 0;
+            transition: opacity 2s ease-in-out;
+        }
+        audio {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="center-text">我总是没能做好...</div>
+
+    <!-- 背景音乐：替换为实际音频链接 -->
+    <audio id="bgm" loop preload="auto">
+        <source src="source/b.mp3" type="audio/mpeg">
+        <source src="你的背景音乐链接.wav" type="audio/wav">
+        您的浏览器不支持音频播放
+    </audio>
+
+    <script>
+        const config = {
+            textList: ['对不起', '让你失望', '让你难过', '伤你的心', '惹你不开心', '不要离开我', '答应你的事没有做到'],
+            maxCount: 50,
+            minSize: 12,
+            maxSize: 24,
+            minSpeedX: -1,
+            maxSpeedX: 1,
+            minSpeedY: -1,
+            maxSpeedY: 1,
+            colors: ['#fff', '#ffffff', '#ffffff', '#ffffff', '#ffffff', '#ffffff', '#ffffff'],
+            addInterval: 100,
+            duration: 2000,
+            fadeOutDuration: 500
+        };
+
+        window.onload = function() {
+            const centerText = document.querySelector('.center-text');
+            const bgm = document.getElementById('bgm');
+            let isBgmPlayed = false; // 标记音乐是否已播放
+
+            // 1. 100ms后中央文字开始渐显（2秒完成）
+            setTimeout(() => {
+                centerText.style.opacity = 1;
+            }, 100);
+
+            // 2. 2秒后：中央文字完全显现、飘字启动、主动播放音乐
+            setTimeout(() => {
+                // 启动飘字
+                setInterval(createFloatText, config.addInterval);
+                updateFloatTexts();
+
+                // 主动播放背景音乐（兼容浏览器限制）
+                function playBgm() {
+                    if (isBgmPlayed) return;
+                    bgm.play().then(() => {
+                        isBgmPlayed = true;
+                        console.log('背景音乐已播放');
+                    }).catch(err => {
+                        // 若因浏览器限制失败，点击页面后立即播放（仅触发一次）
+                        document.body.addEventListener('click', playBgm, { once: true });
+                    });
+                }
+                playBgm(); // 首次尝试主动播放
+            }, 2000);
+        };
+
+        function createFloatText() {
+            const textElement = document.createElement('span');
+            textElement.className = 'float-text';
+            const randomText = config.textList[Math.floor(Math.random() * config.textList.length)];
+            textElement.innerText = randomText;
+            const fontSize = Math.floor(Math.random() * (config.maxSize - config.minSize + 1)) + config.minSize;
+            textElement.style.fontSize = `${fontSize}px`;
+            const randomColor = config.colors[Math.floor(Math.random() * config.colors.length)];
+            textElement.style.color = randomColor;
+            textElement.style.left = `${Math.random() * window.innerWidth}px`;
+            textElement.style.top = `${Math.random() * window.innerHeight}px`;
+
+            textElement.speedX = Math.random() * (config.maxSpeedX - config.minSpeedX) + config.minSpeedX;
+            textElement.speedY = Math.random() * (config.maxSpeedY - config.minSpeedY) + config.minSpeedY;
+
+            document.body.appendChild(textElement);
+
+            setTimeout(() => {
+                textElement.style.opacity = 0;
+            }, config.duration - config.fadeOutDuration);
+            setTimeout(() => {
+                textElement.remove();
+            }, config.duration);
+
+            return textElement;
+        }
+
+        function updateFloatTexts() {
+            const allTexts = document.querySelectorAll('.float-text');
+            allTexts.forEach(text => {
+                let x = parseFloat(text.style.left) || 0;
+                let y = parseFloat(text.style.top) || 0;
+                x += text.speedX;
+                y += text.speedY;
+
+                if (x < 0) x = 0;
+                if (x > window.innerWidth - text.offsetWidth) x = window.innerWidth - text.offsetWidth;
+                if (y < 0) y = 0;
+                if (y > window.innerHeight - text.offsetHeight) y = window.innerHeight - text.offsetHeight;
+
+                text.style.left = `${x}px`;
+                text.style.top = `${y}px`;
+            });
+            requestAnimationFrame(updateFloatTexts);
+        }
+    </script>
+</body>
+</html>
